@@ -3,6 +3,7 @@
 
 #include "Skeleton.h"
 #include "soh/OTRGlobals.h"
+#include "soh/ResourceManagerHelpers.h"
 
 extern "C" {
 #include <soh_assets.h>
@@ -150,14 +151,17 @@ void SkeletonPatcher::UpdateTunicSkeletons(SkeletonPatchInfo& skel) {
         return;
     }
 
+    bool isLinkle = ResourceMgr_IsPlayerForm(PLAYER_FORM_LINKLE);
+
     // Check if we even need updating
-    s32 skelID = ageID << 4 | tunicID;
+    s32 skelID = isLinkle << 6 | ageID << 4 | tunicID;
     if (skelID == skel.lastSkeletonId) {
         return;
     }
 
-    // Check if this is one of Link's skeletons
-    if (ageID == 2) {
+    if (isLinkle) {
+        skeletonPath = ageID == 2 ? sLinkleAdultSkel : sLinkleChildSkel;
+    } else if (ageID == 2) {
         // Check what Link's current tunic is
         switch (tunicID) {
             case PLAYER_TUNIC_KOKIRI:
@@ -197,7 +201,8 @@ void SkeletonPatcher::UpdateCustomSkeletonFromPath(const std::string& skeletonPa
     Skeleton* newSkel = nullptr;
     Skeleton* altSkel = nullptr;
     auto resourceMgr = Ship::Context::GetRawInstance()->GetResourceManager();
-    bool isAlt = resourceMgr->IsAltAssetsEnabled();
+    bool isAlt = resourceMgr->IsAltAssetsEnabled() &&
+                 !(ResourceMgr_IsPlayerForm(PLAYER_FORM_LINK) && IsLinkSkeletonPath(skeletonPath));
 
     // If alt assets are on, look for alt tagged skeletons
     if (isAlt) {

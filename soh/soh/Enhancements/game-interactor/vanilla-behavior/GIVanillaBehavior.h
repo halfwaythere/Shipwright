@@ -1895,6 +1895,14 @@ typedef enum {
 
     // #### `result`
     // ```c
+    // Actor_IsFacingPlayer(&this->actor, 0x2000)
+    // ```
+    // #### `args`
+    // - `*BgTokiSwd`
+    VB_MASTER_SWORD_PEDESTAL_OFFER_CARRY,
+
+    // #### `result`
+    // ```c
     // CHECK_QUEST_ITEM(QUEST_KOKIRI_EMERALD)
     // ```
     // #### `args`

@@ -31,6 +31,7 @@ CollisionHeader* ResourceMgr_LoadColByName(char* path);
 uint64_t GetPerfCounter();
 int ResourceMgr_OTRSigCheck(char* imgData);
 void ResourceMgr_PushCurrentDirectory(char* path);
+bool ResourceMgr_ShouldLoadOriginalLinkAsset(const char* path);
 }
 
 extern "C" void gSPSegment(void* value, int segNum, uintptr_t target) {
@@ -44,7 +45,9 @@ extern "C" void gSPSegment(void* value, int segNum, uintptr_t target) {
     // This should *not* cause any crashes, but some testing may be needed...
     // UPDATE: To maintain compatability it will still do the old behavior if the resource is a display list.
     // That should not affect HD textures.
-    if (res) {
+    if (res && ResourceMgr_ShouldLoadOriginalLinkAsset(imgData)) {
+        target = (uintptr_t)ResourceMgr_LoadTexOrDListByName(imgData);
+    } else if (res) {
         uintptr_t desiredTarget = (uintptr_t)ResourceMgr_LoadIfDListByName(imgData);
 
         if (desiredTarget)

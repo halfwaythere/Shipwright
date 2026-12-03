@@ -69,6 +69,7 @@ void ResourceMgr_ClearSkeletons();
 s32* ResourceMgr_LoadCSByName(const char* path);
 int ResourceMgr_OTRSigCheck(char* imgData);
 char* ResourceMgr_GetResourceDataByNameHandlingMQ(const char* path);
+bool ResourceMgr_IsPlayerForm(u8 form);
 #ifdef __cplusplus
 }
 #endif // __cplusplus

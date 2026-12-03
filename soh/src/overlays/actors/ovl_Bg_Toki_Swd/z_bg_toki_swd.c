@@ -147,7 +147,8 @@ void func_808BAF40(BgTokiSwd* this, PlayState* play) {
             BgTokiSwd_SetupAction(this, func_808BB0AC);
         } else {
             Player* player = GET_PLAYER(play);
-            if (Actor_IsFacingPlayer(&this->actor, 0x2000)) {
+            if (GameInteractor_Should(VB_MASTER_SWORD_PEDESTAL_OFFER_CARRY, Actor_IsFacingPlayer(&this->actor, 0x2000),
+                                      this)) {
                 Actor_OfferCarry(&this->actor, play);
             }
         }

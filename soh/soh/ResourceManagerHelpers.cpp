@@ -33,14 +33,78 @@ struct LinkTunicDListCacheKey {
     }
 };
 
+static constexpr std::string_view sOtrPrefix = "__OTR__";
+static constexpr std::string_view adultPrefix = "__OTR__objects/object_link_boy/";
+static constexpr std::string_view childPrefix = "__OTR__objects/object_link_child/";
+
+// The saved form only takes effect while Master Sword Transformations is enabled
+extern "C" bool ResourceMgr_IsPlayerForm(u8 form) {
+    return CVarGetInteger(CVAR_ENHANCEMENT("MasterSwordTransform"), 0) && gSaveContext.ship.playerForm == form;
+}
+
+// Link's form ignores alt versions of his own assets, so a Linkle mod only shows up in Linkle's form
+extern "C" bool ResourceMgr_ShouldLoadOriginalLinkAsset(const char* path) {
+    if (path == nullptr || !ResourceMgr_IsPlayerForm(PLAYER_FORM_LINK)) {
+        return false;
+    }
+    std::string_view pathView(path);
+    return pathView.starts_with(adultPrefix) || pathView.starts_with(childPrefix);
+}
+
+static std::shared_ptr<Ship::IResource> ResourceMgr_LoadOriginalLinkAsset(const char* path) {
+    return Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(path + sOtrPrefix.size(), true);
+}
+
+// The renderer resolves texture hashes itself and prefers alt textures, so Link's form gets a copy of each display
+// list that points straight at the original data of any of Link's textures a mod replaces
+static Gfx* ResourceMgr_LoadOriginalLinkDList(const char* path) {
+    static std::unordered_map<std::string, std::vector<Gfx>> sOriginalLinkDLists;
+
+    if (auto it = sOriginalLinkDLists.find(path); it != sOriginalLinkDLists.end()) {
+        return it->second.data();
+    }
+
+    auto res = std::static_pointer_cast<Fast::DisplayList>(ResourceMgr_LoadOriginalLinkAsset(path));
+    if (res == nullptr) {
+        return nullptr;
+    }
+
+    Gfx* source = (Gfx*)res->Instructions.data();
+    std::vector<Gfx> dList(source, source + res->Instructions.size());
+
+    for (size_t i = 0; i + 1 < dList.size(); i++) {
+        if (_SHIFTR(dList[i].words.w0, 24, 8) != G_SETTIMG_OTR_HASH) {
+            continue;
+        }
+
+        uint64_t hash = ((uint64_t)dList[i + 1].words.w0 << 32) + (uint64_t)dList[i + 1].words.w1;
+        const char* texPath = ResourceGetNameByCrc(hash);
+        if (texPath == nullptr || !ResourceMgr_FileAltExists(texPath) ||
+            !ResourceMgr_ShouldLoadOriginalLinkAsset((std::string(sOtrPrefix) + texPath).c_str())) {
+            continue;
+        }
+
+        auto tex = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(texPath, true);
+        if (tex == nullptr) {
+            continue;
+        }
+
+        dList[i].words.w0 = (dList[i].words.w0 & 0x00FFFFFF) | ((uintptr_t)G_SETTIMG << 24);
+        dList[i].words.w1 = (uintptr_t)tex->GetRawPointer();
+        Gfx noOp = gsDPNoOp();
+        dList[i + 1] = noOp;
+        i++;
+    }
+
+    return sOriginalLinkDLists.emplace(path, std::move(dList)).first->second.data();
+}
+
 static const char* ResourceMgr_ResolveLinkTunicDListPath(const char* path) {
     if (path == nullptr) {
         return nullptr;
     }
 
     const char* originalPath = path;
-    constexpr std::string_view adultPrefix = "__OTR__objects/object_link_boy/";
-    constexpr std::string_view childPrefix = "__OTR__objects/object_link_child/";
 
     std::string_view objectPrefix;
     const char* objectFolder;
@@ -56,18 +120,22 @@ static const char* ResourceMgr_ResolveLinkTunicDListPath(const char* path) {
     }
 
     const char* tunicSuffix = nullptr;
-    switch (TUNIC_EQUIP_TO_PLAYER(CUR_EQUIP_VALUE(EQUIP_TYPE_TUNIC))) {
-        case PLAYER_TUNIC_KOKIRI:
-            tunicSuffix = "kokiri";
-            break;
-        case PLAYER_TUNIC_GORON:
-            tunicSuffix = "goron";
-            break;
-        case PLAYER_TUNIC_ZORA:
-            tunicSuffix = "zora";
-            break;
-        default:
-            return path;
+    if (ResourceMgr_IsPlayerForm(PLAYER_FORM_LINKLE)) {
+        tunicSuffix = "linkle";
+    } else {
+        switch (TUNIC_EQUIP_TO_PLAYER(CUR_EQUIP_VALUE(EQUIP_TYPE_TUNIC))) {
+            case PLAYER_TUNIC_KOKIRI:
+                tunicSuffix = "kokiri";
+                break;
+            case PLAYER_TUNIC_GORON:
+                tunicSuffix = "goron";
+                break;
+            case PLAYER_TUNIC_ZORA:
+                tunicSuffix = "zora";
+                break;
+            default:
+                return path;
+        }
     }
 
     static std::unordered_map<std::pair<std::string, const char*>, std::string, LinkTunicDListCacheKey>
@@ -342,7 +410,8 @@ extern "C" char* ResourceMgr_LoadJPEG(char* data, size_t dataSize) {
 }
 
 extern "C" char* ResourceMgr_LoadTexOrDListByName(const char* filePath) {
-    auto res = ResourceMgr_GetResourceByNameHandlingMQ(filePath);
+    auto res = ResourceMgr_ShouldLoadOriginalLinkAsset(filePath) ? ResourceMgr_LoadOriginalLinkAsset(filePath)
+                                                                 : ResourceMgr_GetResourceByNameHandlingMQ(filePath);
 
     if (res->GetInitData()->Type == static_cast<uint32_t>(Fast::ResourceType::DisplayList)) {
         return (char*)&((std::static_pointer_cast<Fast::DisplayList>(res))->Instructions[0]);
@@ -352,7 +421,7 @@ extern "C" char* ResourceMgr_LoadTexOrDListByName(const char* filePath) {
         return (char*)(std::static_pointer_cast<SOH::Array>(res))->Vertices.data();
     }
 
-    return (char*)ResourceMgr_GetResourceDataByNameHandlingMQ(filePath);
+    return (char*)res->GetRawPointer();
 }
 
 extern "C" char* ResourceMgr_LoadIfDListByName(const char* filePath) {
@@ -377,6 +446,10 @@ extern "C" void ResourceMgr_PushCurrentDirectory(char* path) {
 
 extern "C" Gfx* ResourceMgr_LoadGfxByName(const char* path) {
     path = ResourceMgr_ResolveLinkTunicDListPath(path);
+    if (ResourceMgr_ShouldLoadOriginalLinkAsset(path)) {
+        return ResourceMgr_LoadOriginalLinkDList(path);
+    }
+
     // When an alt resource exists for the DL, we need to unload the original asset
     // to clear the cache so the alt asset will be loaded instead
     // OTRTODO: If Alt loading over original cache is fixed, this line can most likely be removed

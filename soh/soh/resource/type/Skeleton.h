@@ -95,6 +95,8 @@ class SkeletonPatcher {
 
   private:
     inline static const std::string sOtr = "__OTR__";
+    inline static const std::string sLinkleAdultSkel = "objects/object_link_boy_linkle/gLinkAdultLinkleSkel";
+    inline static const std::string sLinkleChildSkel = "objects/object_link_child_linkle/gLinkChildLinkleSkel";
     static bool IsLinkSkeletonPath(const std::string& path);
     static bool IsLocalPlayerSkelAnime(SkelAnime* skelAnime);
     static void UpdateTunicSkeletons(SkeletonPatchInfo& skel);
