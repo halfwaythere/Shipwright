@@ -1857,13 +1857,6 @@ void SohMenu::AddMenuEnhancements() {
         .Options(CheckboxOptions().Tooltip(
             "Enables Ivan the Fairy. Player 2 can control Ivan and press the C-Buttons to use items and mess with "
             "Player 1!"));
-    AddWidget(path, "Master Sword Transformations", WIDGET_CVAR_CHECKBOX)
-        .CVar(CVAR_ENHANCEMENT("MasterSwordTransform"))
-        .Options(CheckboxOptions().Tooltip(
-            "Interacting with the Master Sword pedestal opens a menu to remain as you are, change age, or change "
-            "between Link and Linkle. The sign in Link's house also lets you change between Link and Linkle. Linkle "
-            "requires a model mod exported to the object_link_boy_linkle and "
-            "object_link_child_linkle folders."));
     AddWidget(path, "Dogs Follow You Everywhere", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_ENHANCEMENT("DogFollowsEverywhere"))
         .Options(CheckboxOptions().Tooltip("Allows dogs to follow you anywhere you go, even if you leave the Market."));

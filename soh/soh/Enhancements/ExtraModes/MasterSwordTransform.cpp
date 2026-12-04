@@ -3,6 +3,7 @@
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
 #include "soh/Enhancements/custom-message/CustomMessageManager.h"
 #include "soh/Enhancements/custom-message/CustomMessageTypes.h"
+#include "soh/Enhancements/ImpExperiments.h"
 #include "soh/ShipInit.hpp"
 
 extern "C" {
@@ -11,9 +12,6 @@ extern "C" {
 #include "overlays/actors/ovl_Bg_Toki_Swd/z_bg_toki_swd.h"
 extern PlayState* gPlayState;
 }
-
-#define CVAR_MASTER_SWORD_TRANSFORM_NAME CVAR_ENHANCEMENT("MasterSwordTransform")
-#define CVAR_MASTER_SWORD_TRANSFORM_VALUE CVarGetInteger(CVAR_MASTER_SWORD_TRANSFORM_NAME, 0)
 
 typedef enum {
     PEDESTAL_CHOICE_REMAIN,
@@ -122,22 +120,23 @@ static void RegisterMasterSwordTransform() {
     sPendingAgeChange = false;
     sPendingGenderChange = false;
 
-    COND_VB_SHOULD(VB_MASTER_SWORD_PEDESTAL_OFFER_CARRY, CVAR_MASTER_SWORD_TRANSFORM_VALUE, {
+    COND_VB_SHOULD(VB_MASTER_SWORD_PEDESTAL_OFFER_CARRY, CVAR_IMP_MASTER_SWORD_TRANSFORM_VALUE, {
         BgTokiSwd* sword = va_arg(args, BgTokiSwd*);
         MasterSwordTransform_UpdatePedestal(sword, *should);
         *should = false;
     });
 
-    COND_ID_HOOK(OnOpenText, TEXT_MASTER_SWORD_PEDESTAL_MENU, CVAR_MASTER_SWORD_TRANSFORM_VALUE,
+    COND_ID_HOOK(OnOpenText, TEXT_MASTER_SWORD_PEDESTAL_MENU, CVAR_IMP_MASTER_SWORD_TRANSFORM_VALUE,
                  MasterSwordTransform_BuildMenuMessage);
 
-    COND_ID_HOOK(OnActorUpdate, ACTOR_EN_WONDER_TALK2, CVAR_MASTER_SWORD_TRANSFORM_VALUE,
+    COND_ID_HOOK(OnActorUpdate, ACTOR_EN_WONDER_TALK2, CVAR_IMP_MASTER_SWORD_TRANSFORM_VALUE,
                  MasterSwordTransform_UpdateLinksHouseSign);
-    COND_ID_HOOK(OnOpenText, TEXT_LINKS_HOUSE_SIGN_MENU, CVAR_MASTER_SWORD_TRANSFORM_VALUE,
+    COND_ID_HOOK(OnOpenText, TEXT_LINKS_HOUSE_SIGN_MENU, CVAR_IMP_MASTER_SWORD_TRANSFORM_VALUE,
                  MasterSwordTransform_BuildLinksHouseSignMessage);
 
-    COND_HOOK(OnSceneInit, CVAR_MASTER_SWORD_TRANSFORM_VALUE, [](int16_t sceneNum) { sPendingAgeChange = false; });
-    COND_HOOK(OnPlayDestroy, CVAR_MASTER_SWORD_TRANSFORM_VALUE, MasterSwordTransform_ApplyGenderChange);
+    COND_HOOK(OnSceneInit, CVAR_IMP_MASTER_SWORD_TRANSFORM_VALUE, [](int16_t sceneNum) { sPendingAgeChange = false; });
+    COND_HOOK(OnPlayDestroy, CVAR_IMP_MASTER_SWORD_TRANSFORM_VALUE, MasterSwordTransform_ApplyGenderChange);
 }
 
-static RegisterShipInitFunc initFunc(RegisterMasterSwordTransform, { CVAR_MASTER_SWORD_TRANSFORM_NAME });
+static RegisterShipInitFunc initFunc(RegisterMasterSwordTransform,
+                                     { CVAR_IMP_MASTER_SWORD_TRANSFORM_NAME, CVAR_IMP_DISABLE_ALL_NAME });

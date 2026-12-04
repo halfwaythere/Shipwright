@@ -549,6 +549,13 @@ void SohMenu::AddMenuSettings() {
     AddWidget(path, "Disable All", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_IMP_DISABLE_ALL_NAME)
         .Options(CheckboxOptions().Tooltip("Turns off every Imp Experiment without changing their settings."));
+    AddWidget(path, "Genderfluid Mod", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_IMP_MASTER_SWORD_TRANSFORM_NAME)
+        .Options(CheckboxOptions().Tooltip(
+            "Interacting with the Master Sword pedestal opens a menu to remain as you are, change age, or change "
+            "between Link and Linkle. The sign in Link's house also lets you change between Link and Linkle. Linkle "
+            "requires a model mod exported to the object_link_boy_linkle and "
+            "object_link_child_linkle folders."));
 
     // Add Imp Experiment widgets above this line so Disable All grays them out
     auto& impWidgets = menuEntries.at("Settings").sidebars.at(path.sidebarName).columnWidgets.at(SECTION_COLUMN_1);

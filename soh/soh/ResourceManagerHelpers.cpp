@@ -11,6 +11,7 @@
 #include "OTRGlobals.h"
 #include "cvar_prefixes.h"
 #include "Enhancements/enhancementTypes.h"
+#include "Enhancements/ImpExperiments.h"
 #include "Enhancements/randomizer/dungeon.h"
 #include "soh/Enhancements/randomizer/SeedContext.h"
 #include <soh/GameVersions.h>
@@ -39,7 +40,7 @@ static constexpr std::string_view childPrefix = "__OTR__objects/object_link_chil
 
 // The saved form only takes effect while Master Sword Transformations is enabled
 extern "C" bool ResourceMgr_IsPlayerForm(u8 form) {
-    return CVarGetInteger(CVAR_ENHANCEMENT("MasterSwordTransform"), 0) && gSaveContext.ship.playerForm == form;
+    return CVAR_IMP_MASTER_SWORD_TRANSFORM_VALUE && gSaveContext.ship.playerForm == form;
 }
 
 // Link's form ignores alt versions of his own assets, so a Linkle mod only shows up in Linkle's form
