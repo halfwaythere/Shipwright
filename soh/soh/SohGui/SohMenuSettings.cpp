@@ -8,6 +8,7 @@
 #include "UIWidgets.hpp"
 #include <ship/controller/controldeck/ControlDeck.h>
 #include <ship/Context.h>
+#include "soh/Enhancements/ImpExperiments.h"
 
 extern "C" {
 #include "include/z64audio.h"
@@ -540,6 +541,28 @@ void SohMenu::AddMenuSettings() {
         .WindowName("Mod Menu")
         .HideInSearch(true)
         .Options(WindowButtonOptions().Tooltip("Enables the separate Mod Menu Window."));
+
+    // Imp Experiments
+    path.sidebarName = "Imp Experiments";
+    path.column = SECTION_COLUMN_1;
+    AddSidebarEntry("Settings", path.sidebarName, 1);
+    AddWidget(path, "Disable All", WIDGET_CVAR_CHECKBOX)
+        .CVar(CVAR_IMP_DISABLE_ALL_NAME)
+        .Options(CheckboxOptions().Tooltip("Turns off every Imp Experiment without changing their settings."));
+
+    // Add Imp Experiment widgets above this line so Disable All grays them out
+    auto& impWidgets = menuEntries.at("Settings").sidebars.at(path.sidebarName).columnWidgets.at(SECTION_COLUMN_1);
+    for (size_t i = 1; i < impWidgets.size(); i++) {
+        impWidgets[i].PreFunc([ownPreFunc = impWidgets[i].preFunc](WidgetInfo& info) {
+            if (ownPreFunc != nullptr) {
+                ownPreFunc(info);
+            }
+            if (CVAR_IMP_DISABLE_ALL_VALUE) {
+                info.options->disabled = true;
+                info.options->disabledTooltip = "Imp Experiments are turned off by Disable All.";
+            }
+        });
+    }
 }
 
 } // namespace SohGui
